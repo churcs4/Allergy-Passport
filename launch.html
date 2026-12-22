@@ -22,7 +22,7 @@
     ];
 
     var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\\+/g, "-").replace(/\\//g, "_")
+      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
       + "/fhir";
 
     // Requests patient identity and observations during sign-in. Students should see only the scopes needed for this record.
