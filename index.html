@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>Allergy Passport | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -26,7 +26,7 @@
     <h1>Allergy Passport</h1>
 
     <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
+      <p>Sign in to view your allergy passport and create a SMART Health Link to share it.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -37,24 +37,16 @@
       <h2>Patient</h2>
       <p id="identity"></p>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
       <section aria-labelledby="allergy-passport-heading">
         <h2 id="allergy-passport-heading">Allergy Passport</h2>
         <p id="passport-patient-name"></p>
         <p>These allergy details are from your health record.</p>
         <div id="allergies"></div>
       </section>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
 
       <section>
         <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
+        <p class="muted">Creates a SMART Health Link for this patient and their recorded allergies.</p>
         <p><button id="share" type="button">Create health link</button></p>
         <p id="share-status" class="muted"></p>
         <textarea id="share-link" hidden readonly></textarea>
@@ -96,19 +88,11 @@
       var id = client.patient.id;
       return Promise.all([
         client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
+        search(client, "AllergyIntolerance", id)
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
+          allergies: rows[1]
         };
         return summary;
       });
@@ -132,11 +116,7 @@
         patient.birthDate || "birth date not recorded",
         formatAge(patient.birthDate)
       ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
       showAllergies(data.patient, data.allergies);
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
     }
 
     // Shows allergy cards from the signed-in patient's FHIR resources. Students should see the passport details or the no information empty state.
@@ -206,22 +186,6 @@
       card.appendChild(paragraph);
     }
 
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
-        return;
-      }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
-      });
-    }
-
     // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
     // then put that short manifest URL in the link. Spec:
     // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
@@ -257,7 +221,7 @@
       var payload = {
         url: "https://api.vaxx.link/api/shl/" + shl.id,
         key: key,
-        label: "International Patient Summary"
+        label: "Allergy Passport"
       };
       var shlink = "shlink:/" + base64url(JSON.stringify(payload));
       var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
@@ -283,37 +247,32 @@
 
     function ipsBundle(data) {
       var patient = data.patient;
-      var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var allergies = data.allergies.map(entry);
-      var medications = data.medications.map(entry);
-      var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
-
-      var composition = {
+      var patientEntry = entry({
+        resourceType: "Patient",
+        id: patient.id,
+        name: patient.name
+      });
+      var allergies = data.allergies.map(function (allergy) {
+        return entry(allergy);
+      });
+      var compositionEntry = entry({
         resourceType: "Composition",
         status: "final",
         type: loinc("60591-5", "Patient summary Document"),
-        subject: { reference: "urn:uuid:" + patient.id },
+        subject: { reference: patientEntry.fullUrl },
         date: new Date().toISOString(),
-        title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
+        title: "Allergy Passport",
+        author: [{ display: "Allergy Passport" }],
         section: [
-          section("Problems", "11450-4", problems),
-          section("Allergies and intolerances", "48765-2", allergies),
-          section("Medications", "10160-0", medications),
-          section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
+          section("Allergies and intolerances", "48765-2", allergies)
         ]
-      };
-      entries.unshift(entry(composition));
+      });
 
       return {
         resourceType: "Bundle",
         type: "document",
         timestamp: new Date().toISOString(),
-        entry: entries
+        entry: [compositionEntry, patientEntry].concat(allergies)
       };
     }
 
@@ -341,22 +300,6 @@
       if (codeable.text) return codeable.text;
       var coding = (codeable.coding || [])[0];
       return (coding && (coding.display || coding.code)) || "";
-    }
-
-    function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
-    }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
     }
 
     function formatName(patient) {
