@@ -3,68 +3,239 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Allergy Passport | SMART Patient App</title>
+  <meta name="theme-color" content="#542033">
+  <title>Allergy Passport | Patient App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
-    .allergy-card { margin: 0.75rem 0; padding: 1rem; border: 1px solid #cbd5df; border-radius: 0.5rem; background: #fff; }
-    .allergy-card > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; color: #123b36; font-size: 1.15rem; font-weight: 700; cursor: pointer; }
-    .allergy-card > summary::marker { color: #287d72; }
-    .allergy-category { padding: 0.15rem 0.55rem; border-radius: 999px; color: #24534d; background: #e8f3f0; font-size: 0.85rem; font-weight: 600; }
-    .allergy-details { margin-top: 0.75rem; }
-    .allergy-details p { margin: 0.45rem 0; }
+    :root {
+      color-scheme: light;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      color: #343039;
+      background: #faf6f3;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --burgundy: #70283f;
+      --deep-burgundy: #542033;
+      --dusty-rose: #9b5268;
+      --blush: #ebcfd5;
+      --ivory: #faf6f3;
+      --white: #fff;
+      --charcoal: #343039;
+      --soft-grey: #f1eff0;
+      --muted: #6d6670;
+      --border: #e5dfe1;
+      --clinical-red: #8b2432;
+      --clinical-red-bg: #f9e7e9;
+      --clinical-amber: #80540a;
+      --clinical-amber-bg: #fff2d8;
+      --clinical-green: #246044;
+      --clinical-green-bg: #e6f2eb;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--ivory); color: var(--charcoal); }
+    .app-shell { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; display: flex; min-height: 100vh; flex-direction: column; gap: 2rem; overflow: hidden; padding: 1.5rem 1.1rem; color: var(--white); background: var(--deep-burgundy); }
+    .sidebar::after { position: absolute; right: -6rem; bottom: 6rem; width: 13rem; height: 13rem; border: 1px solid rgb(235 207 213 / 16%); border-radius: 50%; box-shadow: 0 0 0 2rem rgb(235 207 213 / 4%); content: ""; pointer-events: none; }
+    .brand-lockup { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.75rem; color: var(--white); font-size: 1rem; font-weight: 800; letter-spacing: -0.04em; text-decoration: none; }
+    .brand-mark { display: grid; width: 2.7rem; height: 2.7rem; flex: 0 0 auto; place-items: center; border: 1px solid rgb(255 255 255 / 34%); border-radius: 0.85rem; color: var(--white); background: rgb(255 255 255 / 8%); }
+    .brand-mark svg { width: 1.5rem; height: 1.5rem; }
+    .side-caption { margin: -1.25rem 0 0 0.2rem; color: #e7c4cd; font-size: 0.78rem; line-height: 1.5; }
+    .side-nav { position: relative; z-index: 1; display: grid; gap: 0.4rem; }
+    .side-nav a, .sidebar-footer a { display: flex; align-items: center; gap: 0.7rem; min-height: 2.8rem; padding: 0.65rem 0.75rem; border-radius: 0.65rem; color: #f7eaed; font-size: 0.88rem; font-weight: 600; text-decoration: none; }
+    .side-nav a:hover, .sidebar-footer a:hover { color: #fff; background: rgb(255 255 255 / 10%); }
+    .nav-icon { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+    .sidebar-footer { position: relative; z-index: 1; display: grid; gap: 0.3rem; margin-top: auto; }
+    .sidebar-footer p { margin: 0.7rem 0.75rem 0; color: #e7c4cd; font-size: 0.75rem; }
+    .main-content { width: min(100%, 78rem); margin: 0 auto; padding: clamp(1.25rem, 4vw, 3rem); }
+    .topbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.8rem; }
+    .eyebrow { margin: 0 0 0.5rem; color: var(--dusty-rose); font-size: 0.73rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+    h1, h2, h3, h4 { letter-spacing: -0.035em; }
+    h1 { margin: 0; color: var(--deep-burgundy); font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.12; }
+    h2 { margin: 0; color: var(--deep-burgundy); font-size: 1.35rem; }
+    h3 { margin: 0; }
+    p { line-height: 1.65; }
+    .privacy-note { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.55rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; color: var(--deep-burgundy); background: var(--white); font-size: 0.8rem; font-weight: 700; }
+    .privacy-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--dusty-rose); }
+    .welcome-card, .content-panel, .patient-overview { border: 1px solid var(--border); border-radius: 1rem; background: var(--white); box-shadow: 0 0.5rem 1.7rem rgb(84 32 51 / 5%); }
+    .welcome-card { max-width: 44rem; padding: clamp(1.25rem, 4vw, 2rem); }
+    .welcome-card p { color: var(--muted); }
+    .welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.25rem; }
+    .welcome-actions a:not(.text-link) { display: inline-flex; min-height: 3rem; align-items: center; padding: 0.7rem 1rem; border-radius: 0.65rem; color: #fff; background: var(--burgundy); font-weight: 700; text-decoration: none; }
+    .text-link, a { color: var(--burgundy); text-underline-offset: 0.18em; }
+    .record-layout { display: grid; gap: 1.1rem; }
+    .patient-overview { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; padding: 1.25rem 1.4rem; }
+    .patient-overview .eyebrow { margin-bottom: 0.35rem; }
+    #identity { margin: 0; color: var(--charcoal); font-size: 1rem; font-weight: 650; line-height: 1.6; }
+    .stat-card { min-width: 9rem; padding: 0.9rem 1rem; border: 1px solid #ead7dc; border-radius: 0.8rem; background: #fbf4f5; }
+    .stat-card span { display: block; color: #6d5660; font-size: 0.76rem; font-weight: 700; }
+    .stat-card strong { display: block; margin-top: 0.15rem; color: var(--deep-burgundy); font-size: 1.8rem; line-height: 1.2; }
+    .content-panel { padding: clamp(1rem, 3vw, 1.5rem); }
+    .section-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: 0.5rem; }
+    .section-copy { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
+    .allergy-list { display: grid; gap: 0.7rem; }
+    .allergy-card { margin: 0; padding: 0.95rem 1rem; border: 1px solid #e8dfe2; border-radius: 0.8rem; background: #fff; transition: border-color 150ms ease, box-shadow 150ms ease; }
+    .allergy-card:hover { border-color: #c995a4; box-shadow: 0 0.35rem 1rem rgb(84 32 51 / 6%); }
+    .allergy-card > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; color: var(--deep-burgundy); font-size: 1rem; font-weight: 750; cursor: pointer; list-style-position: outside; }
+    .allergy-card > summary::marker { color: var(--dusty-rose); }
+    .allergy-name { flex: 1 1 10rem; }
+    .allergy-category { padding: 0.22rem 0.6rem; border: 1px solid #e2c5cc; border-radius: 999px; color: #64233a; background: #f9edf0; font-size: 0.74rem; font-weight: 700; }
+    .severity-badge { padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.74rem; font-weight: 800; }
+    .severity-high { border: 1px solid #e3aeb5; color: var(--clinical-red); background: var(--clinical-red-bg); }
+    .severity-moderate { border: 1px solid #e8cf9e; color: var(--clinical-amber); background: var(--clinical-amber-bg); }
+    .severity-low { border: 1px solid #b6d7c4; color: var(--clinical-green); background: var(--clinical-green-bg); }
+    .severity-neutral { border: 1px solid #d9d3d6; color: #514b52; background: var(--soft-grey); }
+    .allergy-details { margin: 1rem 0 0 0.4rem; padding-top: 0.8rem; border-top: 1px solid var(--border); }
+    .allergy-details p { margin: 0.55rem 0; font-size: 0.91rem; }
+    .allergy-details strong { color: #4b3440; }
+    .allergy-history { margin-top: 0.8rem; padding: 0.75rem; border-radius: 0.6rem; background: #faf6f3; }
+    .allergy-history section { margin: 0.8rem 0; padding: 0.7rem; border-left: 2px solid var(--dusty-rose); background: #fff; }
+    .allergy-history h4 { margin: 0 0 0.4rem; color: var(--deep-burgundy); }
+    button { min-height: 2.8rem; padding: 0.7rem 1rem; border: 1px solid var(--burgundy); border-radius: 0.65rem; color: #fff; background: var(--burgundy); font: inherit; font-size: 0.88rem; font-weight: 750; cursor: pointer; transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease; }
+    button:hover:not(:disabled) { transform: translateY(-1px); background: var(--deep-burgundy); box-shadow: 0 0.4rem 0.9rem rgb(84 32 51 / 16%); }
+    button:disabled { opacity: 0.65; cursor: progress; }
+    .secondary-button { min-height: 2.5rem; margin-top: 0.45rem; border-color: #cda8b2; color: var(--deep-burgundy); background: #fbf4f5; }
+    .secondary-button:hover:not(:disabled) { color: #fff; background: var(--burgundy); }
+    button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #9b5268; outline-offset: 3px; }
+    .loading, .notice { margin: 0; padding: 0.8rem 1rem; border: 1px solid #e4d0d6; border-radius: 0.65rem; color: var(--deep-burgundy); background: #fbf4f5; }
+    .error { margin: 1rem 0; padding: 0.8rem 1rem; border: 1px solid #e6b7bd; border-left: 0.3rem solid var(--clinical-red); border-radius: 0.65rem; color: #76202a; background: #fff1f1; }
+    .share-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 1rem; }
+    .share-layout p { margin-top: 0.35rem; color: var(--muted); }
+    .share-output { margin-top: 1rem; }
+    .field-label { display: block; margin-bottom: 0.4rem; color: var(--deep-burgundy); font-size: 0.84rem; font-weight: 750; }
+    textarea { display: block; width: 100%; min-height: 5.5rem; padding: 0.8rem; border: 1px solid #d8cbd0; border-radius: 0.6rem; color: var(--charcoal); background: #fff; font: inherit; overflow-wrap: anywhere; }
+    textarea:focus-visible { outline: 3px solid #9b5268; outline-offset: 2px; }
+    #qr { display: grid; width: fit-content; min-width: 1px; margin: 1rem 0 0; padding: 0.65rem; border: 1px solid var(--border); border-radius: 0.65rem; background: #fff; }
+    .page-footer { margin: 1.2rem 0 0; color: var(--muted); font-size: 0.8rem; }
+    @media (max-width: 58rem) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: relative; min-height: auto; gap: 0.8rem; padding: 0.9rem 1rem; }
+      .side-caption { display: none; }
+      .side-nav { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+      .side-nav a, .sidebar-footer a { min-height: 2.5rem; padding: 0.5rem 0.65rem; }
+      .sidebar-footer { display: flex; flex-wrap: wrap; align-items: center; margin-top: 0; }
+      .sidebar-footer p { margin: 0 0.5rem; }
+      .main-content { padding: 1.25rem 1rem 2.5rem; }
+    }
+    @media (max-width: 38rem) {
+      .topbar { align-items: start; margin-bottom: 1.2rem; }
+      .privacy-note { font-size: 0.72rem; }
+      .patient-overview { grid-template-columns: 1fr; gap: 0.9rem; padding: 1rem; }
+      .stat-card { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 1rem; }
+      .stat-card strong { margin: 0; font-size: 1.5rem; }
+      .share-layout { grid-template-columns: 1fr; }
+      .allergy-card { padding: 0.85rem; }
+      .allergy-card > summary { font-size: 0.95rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Allergy Passport</h1>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand-lockup" href="./" aria-label="Allergy Passport home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2 19 6v5.5c0 4.7-3.1 7.9-7 9.5-3.9-1.6-7-4.8-7-9.5V6l7-2.8Z" stroke="currentColor" stroke-width="1.6"/><path d="M8.8 12.2 11 14.4l4.5-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span>Allergy Passport</span>
+      </a>
+      <p class="side-caption">Your allergy information, clearly organized and ready to share.</p>
+      <nav id="app-nav" class="side-nav" aria-label="Main navigation" hidden>
+        <a href="#overview"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5v9a.5.5 0 0 1-.5.5h-15a.5.5 0 0 1-.5-.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 20v-6h6v6" stroke="currentColor" stroke-width="1.7"/></svg>Patient overview</a>
+        <a href="#allergy-passport"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.2 19 6v5.5c0 4.7-3.1 7.9-7 9.5-3.9-1.6-7-4.8-7-9.5V6l7-2.8Z" stroke="currentColor" stroke-width="1.7"/><path d="M12 8v5m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Allergy passport</a>
+        <a href="#sharing"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="18" cy="5" r="2.2" stroke="currentColor" stroke-width="1.7"/><circle cx="6" cy="12" r="2.2" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="19" r="2.2" stroke="currentColor" stroke-width="1.7"/><path d="m8 11 7.8-4.7M8 13l7.8 4.7" stroke="currentColor" stroke-width="1.7"/></svg>Share passport</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="./health.html">Health check</a>
+        <a href="./" id="sign-out" hidden>Sign out</a>
+        <p>Patient-facing SMART on FHIR demo</p>
+      </div>
+    </aside>
 
-    <section id="signed-out">
-      <p>Sign in to view your allergy passport and create a SMART Health Link to share it.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
-    </section>
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Your health information</p>
+          <h1>Allergy Passport</h1>
+        </div>
+        <p class="privacy-note"><span class="privacy-dot" aria-hidden="true"></span>Patient record</p>
+      </header>
 
-    <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
-
-      <section aria-labelledby="allergy-passport-heading">
-        <h2 id="allergy-passport-heading">Allergy Passport</h2>
-        <p id="passport-patient-name"></p>
-        <p>These allergy details are from your health record.</p>
-        <div id="allergies"></div>
+      <section id="signed-out" class="welcome-card">
+        <p class="eyebrow">A clearer way to share</p>
+        <h2>Keep your allergy details close.</h2>
+        <p>Sign in through the SMART sandbox to view the allergies recorded in your patient record and create a shareable passport.</p>
+        <div class="welcome-actions">
+          <a href="./launch.html">Sign in to your record</a>
+          <a class="text-link" href="./health.html">Health check</a>
+        </div>
       </section>
 
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link for this patient and their recorded allergies.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+      <section id="record" class="record-layout" hidden>
+        <p id="loading" class="loading" role="status" aria-live="polite">Loading your allergy passport…</p>
+        <p id="error" class="error" role="alert" aria-live="assertive" hidden></p>
+
+        <section id="overview" class="patient-overview" aria-labelledby="patient-heading">
+          <div>
+            <p class="eyebrow">Signed-in patient</p>
+            <h2 id="patient-heading" class="visually-hidden">Patient overview</h2>
+            <p id="identity"></p>
+          </div>
+          <div class="stat-card" aria-label="Number of recorded allergies">
+            <span>Recorded allergies</span>
+            <strong id="allergy-count">—</strong>
+          </div>
+        </section>
+
+        <section id="allergy-passport" class="content-panel" aria-labelledby="allergy-passport-heading">
+          <div class="section-heading">
+            <h2 id="allergy-passport-heading">Your allergies</h2>
+          </div>
+          <p class="section-copy">Open an item for its recorded reactions, status, and notes.</p>
+          <div id="allergies" class="allergy-list"></div>
+        </section>
+
+        <section id="sharing" class="content-panel" aria-labelledby="share-heading">
+          <div class="section-heading"><h2 id="share-heading">Share your passport</h2></div>
+          <div class="share-layout">
+            <div>
+              <p>Create an encrypted SMART Health Link for this patient and their recorded allergies.</p>
+              <button id="share" type="button">Create secure link</button>
+              <p id="share-status" class="section-copy" role="status" aria-live="polite"></p>
+            </div>
+            <div aria-hidden="true" class="share-emblem">
+              <span class="brand-mark">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2 19 6v5.5c0 4.7-3.1 7.9-7 9.5-3.9-1.6-7-4.8-7-9.5V6l7-2.8Z" stroke="currentColor" stroke-width="1.6"/><path d="M8.8 12.2 11 14.4l4.5-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </div>
+          </div>
+          <div id="share-output" class="share-output" hidden>
+            <label class="field-label" for="share-link">Secure link</label>
+            <textarea id="share-link" readonly></textarea>
+            <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+          </div>
+        </section>
+        <p class="page-footer">Allergy details are shown as recorded by the connected sandbox.</p>
       </section>
-
-      <p><a href="./" id="sign-out">Sign out</a></p>
-    </section>
-
-    <p id="error" class="error" hidden></p>
-  </main>
+    </main>
+  </div>
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
+
+    if (cameBackFromAuth) {
+      document.getElementById("signed-out").hidden = true;
+      document.getElementById("record").hidden = false;
+      document.getElementById("app-nav").hidden = false;
+      document.getElementById("loading").hidden = false;
+    }
 
     FHIR.oauth2.ready()
       .then(loadSummary)
@@ -106,13 +277,14 @@
       return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
         .then(function (bundle) {
           return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
+        });
     }
 
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
+      document.getElementById("app-nav").hidden = false;
+      document.getElementById("loading").hidden = true;
       var patient = data.patient;
       document.getElementById("identity").textContent = [
         formatName(patient),
@@ -130,6 +302,7 @@
         patientName === "Name not recorded" ? "" : "For " + patientName;
       var container = document.getElementById("allergies");
       container.textContent = "";
+      document.getElementById("allergy-count").textContent = String(allergies.length);
       if (!allergies.length) {
         var empty = document.createElement("p");
         empty.textContent = "No allergy information was found in your record.";
@@ -141,18 +314,18 @@
       });
     }
 
-    // Builds a compact expandable allergy item from FHIR AllergyIntolerance fields. Students should see the substance and type first, then open details if they want more.
+    // Builds a compact expandable allergy item from FHIR fields. Students see the substance, category, and severity first, then can open the remaining details.
     function createAllergyCard(allergy, client) {
       var card = document.createElement("details");
       card.className = "allergy-card";
-
       var categoryLabels = { food: "Food", medication: "Medication", environment: "Environmental", biologic: "Biologic" };
       var categories = Array.isArray(allergy.category) ? allergy.category.map(function (category) {
         return categoryLabels[category] || category;
       }) : [];
-
+      var severity = severityText(allergy);
       var summary = document.createElement("summary");
       var name = document.createElement("span");
+      name.className = "allergy-name";
       name.textContent = codeText(allergy.code) || "Substance not recorded";
       summary.appendChild(name);
       if (categories.length) {
@@ -161,17 +334,24 @@
         category.textContent = categories.join(", ");
         summary.appendChild(category);
       }
+      if (severity) {
+        var severityBadge = document.createElement("span");
+        severityBadge.className = "severity-badge " + severityClass(severity);
+        severityBadge.textContent = severity;
+        summary.appendChild(severityBadge);
+      }
       card.appendChild(summary);
 
       var details = document.createElement("div");
       details.className = "allergy-details";
       addAllergyDetail(details, "Type", categories.length ? categories.join(", ") : "Not recorded");
-      addAllergyDetail(details, "First recorded", allergy.recordedDate ? formatDate(allergy.recordedDate) : "Not recorded");
-      var status = [codeText(allergy.clinicalStatus), codeText(allergy.verificationStatus)].filter(Boolean);
-      addAllergyDetail(details, "Status", status.length ? status.join(" · ") : "Not recorded");
+      addAllergyDetail(details, "First documented", allergy.recordedDate ? formatDate(allergy.recordedDate) : "Not recorded");
+      addAllergyDetail(details, "Clinical status", codeText(allergy.clinicalStatus) || "Not recorded");
+      addAllergyDetail(details, "Verification status", codeText(allergy.verificationStatus) || "Not recorded");
       addAllergyDetail(details, "Reaction", reactionText(allergy) || "Not recorded");
-      addAllergyDetail(details, "Severity", severityText(allergy) || "Not recorded");
+      addAllergyDetail(details, "Severity", severity || "Not recorded");
       addAllergyDetail(details, "Last known reaction", allergy.lastOccurrence ? formatDate(allergy.lastOccurrence) : "Not recorded");
+      addAllergyDetail(details, "Record last updated", allergy.meta && allergy.meta.lastUpdated ? formatDate(allergy.meta.lastUpdated) : "Not recorded");
       var notes = (allergy.note || []).map(function (note) { return note.text; }).filter(Boolean);
       addAllergyDetail(details, "Additional notes", notes.length ? notes.join(" ") : "Not recorded");
       addAllergyDetail(details, "Recorded by", actorText(allergy.recorder));
@@ -179,11 +359,13 @@
 
       var historyButton = document.createElement("button");
       historyButton.type = "button";
+      historyButton.className = "secondary-button";
       historyButton.textContent = "Show record history";
       historyButton.setAttribute("aria-expanded", "false");
       var history = document.createElement("div");
       history.hidden = true;
       history.className = "allergy-history";
+      history.setAttribute("aria-live", "polite");
       details.appendChild(historyButton);
       details.appendChild(history);
       historyButton.addEventListener("click", function () {
@@ -202,6 +384,15 @@
       });
       card.appendChild(details);
       return card;
+    }
+
+    // Gives each recorded severity a matching clinical safety color while keeping its text visible. Students should see the severity in words and color.
+    function severityClass(value) {
+      var lower = value.toLowerCase();
+      if (lower.indexOf("severe") !== -1) return "severity-high";
+      if (lower.indexOf("moderate") !== -1) return "severity-moderate";
+      if (lower.indexOf("mild") !== -1) return "severity-low";
+      return "severity-neutral";
     }
 
     // Requests read-only FHIR version history for one allergy. Students should see older snapshots when the server supports history.
@@ -331,7 +522,7 @@
       var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
 
       var box = document.getElementById("share-link");
-      box.hidden = false;
+      document.getElementById("share-output").hidden = false;
       box.value = viewer;
       await drawQr(viewer);
       status.textContent = "Scan this code, or copy the link.";
@@ -435,10 +626,12 @@
     }
 
     function showError(error) {
+      document.getElementById("loading").hidden = true;
       var node = document.getElementById("error");
       node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
+      node.textContent = "Your allergy passport could not be loaded. " + ((error && error.message) || "Please try signing in again.");
     }
   </script>
+
 </body>
 </html>
