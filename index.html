@@ -92,7 +92,8 @@
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
-          allergies: rows[1]
+          allergies: rows[1],
+          client: client
         };
         return summary;
       });
@@ -116,11 +117,11 @@
         patient.birthDate || "birth date not recorded",
         formatAge(patient.birthDate)
       ].join(" · ");
-      showAllergies(data.patient, data.allergies);
+      showAllergies(data.patient, data.allergies, data.client);
     }
 
-    // Shows allergy cards from the signed-in patient's FHIR resources. Students should see the passport details or the no information empty state.
-    function showAllergies(patient, allergies) {
+    // Shows allergy cards from signed-in patient resources. Students should see allergy details and an optional history control.
+    function showAllergies(patient, allergies, client) {
       var patientName = formatName(patient);
       document.getElementById("passport-patient-name").textContent =
         patientName === "Name not recorded" ? "" : "For " + patientName;
@@ -133,47 +134,138 @@
         return;
       }
       allergies.forEach(function (allergy) {
-        container.appendChild(createAllergyCard(allergy));
+        container.appendChild(createAllergyCard(allergy, client));
       });
     }
 
-    // Builds one allergy card from FHIR AllergyIntolerance fields. Students should see the substance and any recorded reactions, severity, and notes.
-    function createAllergyCard(allergy) {
+    // Builds an allergy card from AllergyIntolerance fields including record date, category, status, and source. Students should see current recorded details.
+    function createAllergyCard(allergy, client) {
       var card = document.createElement("article");
       card.className = "allergy-card";
       var heading = document.createElement("h3");
       heading.textContent = codeText(allergy.code) || "Substance not recorded";
       card.appendChild(heading);
-      var categoryLabels = {
-        food: "Food",
-        medication: "Medication",
-        environment: "Environmental",
-        biologic: "Biologic"
-      };
 
-      var categories = Array.isArray(allergy.category)
-        ? allergy.category.map(function (category) {
-            return categoryLabels[category] || category;
-          })
-        : [];
+      var categoryLabels = { food: "Food", medication: "Medication", environment: "Environmental", biologic: "Biologic" };
+      var categories = Array.isArray(allergy.category) ? allergy.category.map(function (category) {
+        return categoryLabels[category] || category;
+      }) : [];
+      addAllergyDetail(card, "Type", categories.length ? categories.join(", ") : "Not recorded");
 
-      addAllergyDetail(
-        card,
-        "Type",
-        categories.length ? categories.join(", ") : "Not recorded"
-      );
-      var reactions = [];
-      (allergy.reaction || []).forEach(function (reaction) {
-        (reaction.manifestation || []).forEach(function (manifestation) {
-          reactions.push(codeText(manifestation));
-        });
-      });
-      addAllergyDetail(card, "Reaction", reactions.length ? reactions.join(", ") : "Not recorded");
-      var severities = (allergy.reaction || []).map(function (reaction) { return reaction.severity; }).filter(Boolean);
-      addAllergyDetail(card, "Severity", severities.length ? severities.join(", ") : "Not recorded");
+      addAllergyDetail(card, "First recorded", allergy.recordedDate ? formatDate(allergy.recordedDate) : "Not recorded");
+      var status = [codeText(allergy.clinicalStatus), codeText(allergy.verificationStatus)].filter(Boolean);
+      addAllergyDetail(card, "Status", status.length ? status.join(" · ") : "Not recorded");
+
+      var reactions = reactionText(allergy);
+      addAllergyDetail(card, "Reaction", reactions || "Not recorded");
+      var severities = severityText(allergy);
+      addAllergyDetail(card, "Severity", severities || "Not recorded");
+      addAllergyDetail(card, "Last known reaction", allergy.lastOccurrence ? formatDate(allergy.lastOccurrence) : "Not recorded");
       var notes = (allergy.note || []).map(function (note) { return note.text; }).filter(Boolean);
       addAllergyDetail(card, "Additional notes", notes.length ? notes.join(" ") : "Not recorded");
+      addAllergyDetail(card, "Recorded by", actorText(allergy.recorder));
+      addAllergyDetail(card, "Information source", actorText(allergy.asserter));
+
+      var historyButton = document.createElement("button");
+      historyButton.type = "button";
+      historyButton.textContent = "Show record history";
+      historyButton.setAttribute("aria-expanded", "false");
+      var history = document.createElement("div");
+      history.hidden = true;
+      history.className = "allergy-history";
+      card.appendChild(historyButton);
+      card.appendChild(history);
+      historyButton.addEventListener("click", function () {
+        if (!history.hidden) {
+          history.hidden = true;
+          historyButton.setAttribute("aria-expanded", "false");
+          historyButton.textContent = "Show record history";
+          return;
+        }
+        history.hidden = false;
+        historyButton.setAttribute("aria-expanded", "true");
+        historyButton.textContent = "Hide record history";
+        if (history.getAttribute("data-loaded") !== "true") {
+          loadAllergyHistory(client, allergy, history);
+        }
+      });
       return card;
+    }
+
+    // Requests read-only FHIR version history for one allergy. Students should see older snapshots when the server supports history.
+    function loadAllergyHistory(client, allergy, holder) {
+      holder.textContent = "Loading record history…";
+      if (!allergy.id) {
+        holder.textContent = "History is unavailable because this allergy has no resource id.";
+        return;
+      }
+      client.request("AllergyIntolerance/" + encodeURIComponent(allergy.id) + "/_history")
+        .then(function (bundle) {
+          var versions = ((bundle && bundle.entry) || []).map(function (entry) {
+            return entry && entry.resource;
+          }).filter(function (resource) {
+            return resource && resource.resourceType === "AllergyIntolerance";
+          });
+          versions.sort(function (a, b) {
+            return Date.parse((a.meta && a.meta.lastUpdated) || "") - Date.parse((b.meta && b.meta.lastUpdated) || "");
+          });
+          holder.textContent = "";
+          holder.setAttribute("data-loaded", "true");
+          if (!versions.length) {
+            holder.textContent = "No record history was returned by this sandbox.";
+            return;
+          }
+          var intro = document.createElement("p");
+          intro.textContent = versions.length === 1
+            ? "Only one version is available; earlier changes are not available in this sandbox."
+            : "Version snapshots, oldest first. Compare status, reaction, and severity to see recorded changes.";
+          holder.appendChild(intro);
+          versions.forEach(function (version, index) {
+            var item = document.createElement("section");
+            var title = document.createElement("h4");
+            var updated = version.meta && version.meta.lastUpdated;
+            title.textContent = "Version " + (version.meta && version.meta.versionId ? version.meta.versionId : index + 1)
+              + (updated ? " · " + formatDate(updated) : "");
+            item.appendChild(title);
+            var versionStatus = [codeText(version.clinicalStatus), codeText(version.verificationStatus)].filter(Boolean);
+            addAllergyDetail(item, "Status", versionStatus.length ? versionStatus.join(" · ") : "Not recorded");
+            addAllergyDetail(item, "Reaction", reactionText(version) || "Not recorded");
+            addAllergyDetail(item, "Severity", severityText(version) || "Not recorded");
+            holder.appendChild(item);
+          });
+        })
+        .catch(function () {
+          holder.textContent = "Record history is not available from this sandbox.";
+        });
+    }
+
+    // Reads reaction manifestations from each FHIR reaction component. Students should see all recorded reaction terms.
+    function reactionText(resource) {
+      var reactions = [];
+      (resource.reaction || []).forEach(function (reaction) {
+        (reaction.manifestation || []).forEach(function (manifestation) {
+          var text = codeText(manifestation);
+          if (text) reactions.push(text);
+        });
+      });
+      return reactions.join(", ");
+    }
+
+    // Reads severity values from all FHIR reaction components. Students should see each recorded severity.
+    function severityText(resource) {
+      var values = (resource.reaction || []).map(function (reaction) { return reaction.severity; }).filter(Boolean);
+      return values.filter(function (value, index) { return values.indexOf(value) === index; }).join(", ");
+    }
+
+    // Shows the reference display or reference for the recorder or asserter. Students should see who recorded or supplied the information when the resource includes it.
+    function actorText(actor) {
+      return actor && (actor.display || actor.reference) || "Not recorded";
+    }
+
+    // Formats FHIR date values for the allergy card. Students should see a readable date when one is supplied.
+    function formatDate(value) {
+      var date = new Date(value);
+      return isNaN(date.getTime()) ? value : date.toLocaleDateString();
     }
 
     // Adds a labeled detail to an allergy card. Students should see a visible label even when the record has no value.
