@@ -3,22 +3,85 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Choose a patient | SMART Patient App</title>
+  <meta name="theme-color" content="#542033">
+  <title>Sign in | Allergy Passport</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; line-height: 1.4; }
-    button { font: inherit; padding: 0.5rem 0.9rem; }
-    .error { color: #8a1f1f; }
+    :root { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #343039; background: #542033; font-synthesis: none; text-rendering: optimizeLegibility; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: clamp(0.75rem, 3vw, 2rem); display: grid; place-items: center; background: #542033; }
+    .launch-shell { position: relative; display: grid; grid-template-columns: 1.08fr 0.92fr; width: min(100%, 70rem); min-height: min(42rem, calc(100vh - 4rem)); overflow: hidden; border: 1px solid rgb(255 255 255 / 16%); border-radius: 1.5rem; background: #faf6f3; box-shadow: 0 1.5rem 5rem rgb(28 9 17 / 30%); }
+    .brand-panel { position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; padding: clamp(2rem, 5vw, 4rem); color: #fff; background: linear-gradient(145deg, #70283f, #542033 75%); }
+    .brand-panel::before, .brand-panel::after { position: absolute; z-index: 0; border: 1px solid rgb(235 207 213 / 26%); border-radius: 50%; content: ""; pointer-events: none; }
+    .brand-panel::before { width: 28rem; height: 28rem; right: -12rem; bottom: -10rem; box-shadow: 0 0 0 2.5rem rgb(235 207 213 / 5%), 0 0 0 5rem rgb(235 207 213 / 4%); }
+    .brand-panel::after { width: 13rem; height: 13rem; right: 3rem; bottom: 4rem; background: radial-gradient(circle at 35% 30%, rgb(235 207 213 / 28%), rgb(155 82 104 / 8%) 68%); }
+    .brand-lockup, .brand-copy, .brand-foot { position: relative; z-index: 1; }
+    .brand-lockup { display: flex; align-items: center; gap: 0.8rem; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.03em; }
+    .brand-mark { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid rgb(255 255 255 / 42%); border-radius: 0.9rem; background: rgb(255 255 255 / 10%); }
+    .brand-mark svg { width: 1.55rem; height: 1.55rem; }
+    .brand-copy { max-width: 31rem; margin: auto 0; padding: 3rem 0; }
+    .eyebrow { margin: 0 0 0.9rem; color: #f0ccd4; font-size: 0.76rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+    .brand-copy h1 { max-width: 11ch; margin: 0; font-size: clamp(2.5rem, 5vw, 4.4rem); line-height: 1.04; letter-spacing: -0.06em; }
+    .brand-copy p:not(.eyebrow) { max-width: 29rem; margin: 1.3rem 0 0; color: #f3e5e8; font-size: 1.05rem; line-height: 1.7; }
+    .brand-foot { color: #e9c8d0; font-size: 0.82rem; }
+    .launch-panel { display: grid; align-content: center; padding: clamp(1.5rem, 5vw, 4rem); }
+    .launch-card { width: min(100%, 25rem); margin: auto; }
+    .launch-card h2 { margin: 0 0 0.6rem; color: #542033; font-size: clamp(1.7rem, 3vw, 2.1rem); line-height: 1.2; letter-spacing: -0.04em; }
+    .launch-card > p { color: #655d63; line-height: 1.65; }
+    .launch-hint { margin: 1.5rem 0 0.65rem; color: #655d63; font-size: 0.84rem; font-weight: 700; }
+    button { width: 100%; min-height: 3.25rem; margin-top: 0.45rem; padding: 0.8rem 1.1rem; border: 1px solid #70283f; border-radius: 0.7rem; color: #fff; background: #70283f; font: inherit; font-weight: 700; cursor: pointer; transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease; }
+    button:hover:not(:disabled) { transform: translateY(-1px); background: #542033; box-shadow: 0 0.5rem 1rem rgb(84 32 51 / 18%); }
+    button:disabled { cursor: progress; opacity: 0.7; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #9b5268; outline-offset: 3px; }
+    .status { min-height: 1.5rem; margin-top: 1rem; color: #542033; font-size: 0.9rem; }
+    .error { padding: 0.75rem 0.9rem; border-left: 0.25rem solid #a12635; border-radius: 0.25rem; color: #7e202b; background: #fff0f0; font-size: 0.9rem; }
+    .back-link { display: inline-block; margin-top: 1.5rem; color: #70283f; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+    @media (max-width: 48rem) {
+      body { display: block; padding: 0; background: #faf6f3; }
+      .launch-shell { grid-template-columns: 1fr; min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; }
+      .brand-panel { min-height: 19rem; padding: 1.5rem; }
+      .brand-copy { margin: 2.25rem 0 0; padding: 0; }
+      .brand-copy h1 { max-width: 14ch; font-size: clamp(2.2rem, 9vw, 3.3rem); }
+      .brand-copy p:not(.eyebrow) { max-width: 32rem; font-size: 0.95rem; }
+      .brand-foot { display: none; }
+      .launch-panel { padding: 2rem 1.5rem 3rem; }
+      .launch-card { margin: 0 auto; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Choose a patient</h1>
-    <p>Search the SMART sandbox and pick one sample patient. This app then signs in as that person.</p>
-    <p><button id="browse" type="button">Browse patients</button></p>
-    <p id="status"></p>
-    <p id="error" class="error"></p>
-    <p><a href="./">Back to the app</a></p>
+  <main class="launch-shell">
+    <section class="brand-panel" aria-label="About Allergy Passport">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2 19 6v5.5c0 4.7-3.1 7.9-7 9.5-3.9-1.6-7-4.8-7-9.5V6l7-2.8Z" stroke="currentColor" stroke-width="1.6"/><path d="M8.8 12.2 11 14.4l4.5-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span>Allergy Passport</span>
+      </div>
+      <div class="brand-copy">
+        <p class="eyebrow">Clear information, wherever you eat</p>
+        <h1>Your allergies, easier to share.</h1>
+        <p>A simple patient-controlled passport that helps make important allergy details easier to understand and show.</p>
+      </div>
+      <p class="brand-foot">A patient-facing SMART on FHIR demo</p>
+    </section>
+
+    <section class="launch-panel" aria-labelledby="launch-heading">
+      <div class="launch-card">
+        <p class="eyebrow" style="color:#9b5268">Secure patient sign-in</p>
+        <h2 id="launch-heading">Choose a test patient</h2>
+        <p>Find a patient in the SMART sandbox. The app will then continue through the existing SMART authorization flow.</p>
+        <p class="launch-hint">Select one patient to continue</p>
+        <button id="browse" type="button">Browse patients</button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <p id="error" class="error" role="alert" aria-live="assertive"></p>
+        <a class="back-link" href="./">Back to the app</a>
+      </div>
+    </section>
   </main>
   <script>
     var pickerOrigin = "https://patient-browser.smarthealthit.org";
@@ -128,5 +191,6 @@
       document.getElementById("error").textContent = message;
     }
   </script>
+
 </body>
 </html>
