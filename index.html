@@ -41,6 +41,9 @@
     .app-shell { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); min-height: 100vh; }
     .sidebar { position: sticky; top: 0; display: flex; min-height: 100vh; flex-direction: column; gap: 2rem; overflow: hidden; padding: 1.5rem 1.1rem; color: var(--white); background: var(--deep-burgundy); }
     .sidebar::after { position: absolute; right: -6rem; bottom: 6rem; width: 13rem; height: 13rem; border: 1px solid rgb(235 207 213 / 16%); border-radius: 50%; box-shadow: 0 0 0 2rem rgb(235 207 213 / 4%); content: ""; pointer-events: none; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .share-emblem { display: grid; width: 5rem; height: 5rem; place-items: center; border: 1px solid #ead7dc; border-radius: 1.1rem; color: var(--dusty-rose); background: #fbf4f5; }
+    .share-emblem .brand-mark { width: 3rem; height: 3rem; border-color: #d9b8c1; color: var(--burgundy); background: #fff; }
     .brand-lockup { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.75rem; color: var(--white); font-size: 1rem; font-weight: 800; letter-spacing: -0.04em; text-decoration: none; }
     .brand-mark { display: grid; width: 2.7rem; height: 2.7rem; flex: 0 0 auto; place-items: center; border: 1px solid rgb(255 255 255 / 34%); border-radius: 0.85rem; color: var(--white); background: rgb(255 255 255 / 8%); }
     .brand-mark svg { width: 1.5rem; height: 1.5rem; }
