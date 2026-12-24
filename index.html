@@ -17,8 +17,11 @@
     .muted { color: #444; }
     #qr { display: none; margin-top: 0.75rem; }
     .allergy-card { margin: 0.75rem 0; padding: 1rem; border: 1px solid #cbd5df; border-radius: 0.5rem; background: #fff; }
-    .allergy-card h3 { margin: 0 0 0.5rem; }
-    .allergy-card p { margin: 0.35rem 0; }
+    .allergy-card > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; color: #123b36; font-size: 1.15rem; font-weight: 700; cursor: pointer; }
+    .allergy-card > summary::marker { color: #287d72; }
+    .allergy-category { padding: 0.15rem 0.55rem; border-radius: 999px; color: #24534d; background: #e8f3f0; font-size: 0.85rem; font-weight: 600; }
+    .allergy-details { margin-top: 0.75rem; }
+    .allergy-details p { margin: 0.45rem 0; }
   </style>
 </head>
 <body>
@@ -138,33 +141,41 @@
       });
     }
 
-    // Builds an allergy card from AllergyIntolerance fields including record date, category, status, and source. Students should see current recorded details.
+    // Builds a compact expandable allergy item from FHIR AllergyIntolerance fields. Students should see the substance and type first, then open details if they want more.
     function createAllergyCard(allergy, client) {
-      var card = document.createElement("article");
+      var card = document.createElement("details");
       card.className = "allergy-card";
-      var heading = document.createElement("h3");
-      heading.textContent = codeText(allergy.code) || "Substance not recorded";
-      card.appendChild(heading);
 
       var categoryLabels = { food: "Food", medication: "Medication", environment: "Environmental", biologic: "Biologic" };
       var categories = Array.isArray(allergy.category) ? allergy.category.map(function (category) {
         return categoryLabels[category] || category;
       }) : [];
-      addAllergyDetail(card, "Type", categories.length ? categories.join(", ") : "Not recorded");
 
-      addAllergyDetail(card, "First recorded", allergy.recordedDate ? formatDate(allergy.recordedDate) : "Not recorded");
+      var summary = document.createElement("summary");
+      var name = document.createElement("span");
+      name.textContent = codeText(allergy.code) || "Substance not recorded";
+      summary.appendChild(name);
+      if (categories.length) {
+        var category = document.createElement("span");
+        category.className = "allergy-category";
+        category.textContent = categories.join(", ");
+        summary.appendChild(category);
+      }
+      card.appendChild(summary);
+
+      var details = document.createElement("div");
+      details.className = "allergy-details";
+      addAllergyDetail(details, "Type", categories.length ? categories.join(", ") : "Not recorded");
+      addAllergyDetail(details, "First recorded", allergy.recordedDate ? formatDate(allergy.recordedDate) : "Not recorded");
       var status = [codeText(allergy.clinicalStatus), codeText(allergy.verificationStatus)].filter(Boolean);
-      addAllergyDetail(card, "Status", status.length ? status.join(" · ") : "Not recorded");
-
-      var reactions = reactionText(allergy);
-      addAllergyDetail(card, "Reaction", reactions || "Not recorded");
-      var severities = severityText(allergy);
-      addAllergyDetail(card, "Severity", severities || "Not recorded");
-      addAllergyDetail(card, "Last known reaction", allergy.lastOccurrence ? formatDate(allergy.lastOccurrence) : "Not recorded");
+      addAllergyDetail(details, "Status", status.length ? status.join(" · ") : "Not recorded");
+      addAllergyDetail(details, "Reaction", reactionText(allergy) || "Not recorded");
+      addAllergyDetail(details, "Severity", severityText(allergy) || "Not recorded");
+      addAllergyDetail(details, "Last known reaction", allergy.lastOccurrence ? formatDate(allergy.lastOccurrence) : "Not recorded");
       var notes = (allergy.note || []).map(function (note) { return note.text; }).filter(Boolean);
-      addAllergyDetail(card, "Additional notes", notes.length ? notes.join(" ") : "Not recorded");
-      addAllergyDetail(card, "Recorded by", actorText(allergy.recorder));
-      addAllergyDetail(card, "Information source", actorText(allergy.asserter));
+      addAllergyDetail(details, "Additional notes", notes.length ? notes.join(" ") : "Not recorded");
+      addAllergyDetail(details, "Recorded by", actorText(allergy.recorder));
+      addAllergyDetail(details, "Information source", actorText(allergy.asserter));
 
       var historyButton = document.createElement("button");
       historyButton.type = "button";
@@ -173,8 +184,8 @@
       var history = document.createElement("div");
       history.hidden = true;
       history.className = "allergy-history";
-      card.appendChild(historyButton);
-      card.appendChild(history);
+      details.appendChild(historyButton);
+      details.appendChild(history);
       historyButton.addEventListener("click", function () {
         if (!history.hidden) {
           history.hidden = true;
@@ -189,6 +200,7 @@
           loadAllergyHistory(client, allergy, history);
         }
       });
+      card.appendChild(details);
       return card;
     }
 
