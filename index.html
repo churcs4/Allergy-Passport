@@ -300,9 +300,6 @@
 
     // Shows allergy cards from signed-in patient resources. Students should see allergy details and an optional history control.
     function showAllergies(patient, allergies, client) {
-      var patientName = formatName(patient);
-      document.getElementById("passport-patient-name").textContent =
-        patientName === "Name not recorded" ? "" : "For " + patientName;
       var container = document.getElementById("allergies");
       container.textContent = "";
       document.getElementById("allergy-count").textContent = String(allergies.length);
