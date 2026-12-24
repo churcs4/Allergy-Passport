@@ -164,6 +164,24 @@
       var heading = document.createElement("h3");
       heading.textContent = codeText(allergy.code) || "Substance not recorded";
       card.appendChild(heading);
+      var categoryLabels = {
+        food: "Food",
+        medication: "Medication",
+        environment: "Environmental",
+        biologic: "Biologic"
+      };
+
+      var categories = Array.isArray(allergy.category)
+        ? allergy.category.map(function (category) {
+            return categoryLabels[category] || category;
+          })
+        : [];
+
+      addAllergyDetail(
+        card,
+        "Type",
+        categories.length ? categories.join(", ") : "Not recorded"
+      );
       var reactions = [];
       (allergy.reaction || []).forEach(function (reaction) {
         (reaction.manifestation || []).forEach(function (manifestation) {
