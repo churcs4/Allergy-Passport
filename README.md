@@ -105,6 +105,93 @@ The app creates a FHIR document bundle containing a minimal Patient resource wit
 
 The link is intentionally shareable: anyone who receives the full link can access the encrypted content using its included decryption key. Share it only with intended recipients. The link contains the current Patient name and allergy records; it does not include the on-screen version-history snapshots.
 
+# Diagram
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#FAF6F3","primaryColor":"#F3E4E8","primaryTextColor":"#542033","primaryBorderColor":"#C99EAF","lineColor":"#78364E","textColor":"#542033","actorBkg":"#F3E4E8","actorBorder":"#A76C82","actorTextColor":"#542033","actorLineColor":"#C9B4BC","signalColor":"#78364E","signalTextColor":"#542033","noteBkgColor":"#F8EDF0","noteBorderColor":"#C99EAF","noteTextColor":"#542033"}}}%%
+sequenceDiagram
+  autonumber
+  actor P as Patient
+  participant L as launch.html
+  participant S as SMART Patient Browser
+  participant R as SMART R4 Server
+  participant A as SMART Authorization Server
+  participant I as index.html
+  participant F as Authorized FHIR Client
+  participant H as SHL Demo API
+  participant V as External SHL Viewer
+
+  rect rgb(243,228,232)
+    Note over P,A: PATIENT SELECTION AND SMART AUTHORIZATION
+    P->>L: Open Allergy Passport
+    L->>S: Browse synthetic patients
+    P->>S: Select test patient
+    S-->>L: Return selected patient ID
+    L->>R: GET Patient/{id}
+    R-->>L: Return patient name
+    L->>A: FHIR.oauth2.authorize()
+    Note over L,A: iss, client ID, scopes and redirect URI
+    A-->>P: Display authorization screen
+    P->>A: Approve requested permissions
+    A-->>I: Redirect to index.html with authorization response
+    I->>A: FHIR.oauth2.ready()
+    A-->>I: Complete authorization code and token exchange
+    I->>I: Obtain authorized patient context
+  end
+
+  rect rgb(248,237,240)
+    Note over P,F: PATIENT AND ALLERGY INFORMATION
+    I->>F: client.patient.read()
+    F-->>I: Patient resource
+    I->>F: AllergyIntolerance?patient={patientId}&_count=20
+    F-->>I: Matching allergy records
+    I->>I: Process allergy information
+    I-->>P: Display Patient Allergy Passport
+    P->>I: Open individual allergy
+    I-->>P: Show recorded reactions, status and notes
+  end
+
+  rect rgb(243,228,232)
+    Note over P,F: OPTIONAL ALLERGY RECORD HISTORY
+    opt Patient selects record history
+      P->>I: Show record history
+      I->>F: AllergyIntolerance/{id}/_history
+      F-->>I: Available resource versions
+      I-->>P: Display recorded history
+    end
+  end
+
+  rect rgb(248,237,240)
+    Note over P,V: ENCRYPTED SMART HEALTH LINK SHARING
+    opt Patient selects Create secure link
+      P->>I: Create secure link
+      I->>I: Build Patient and AllergyIntolerance Bundle
+      I->>I: Generate encryption key
+      I->>I: Encrypt Bundle using AES-256-GCM
+      I->>H: Create share-link record
+      H-->>I: Return link ID and upload token
+      I->>H: Upload encrypted Bundle
+      H-->>I: Confirm upload
+      I->>I: Build SMART Health Link
+      I->>I: Generate QR code
+      I-->>P: Display share URL and QR code
+      P->>V: Open link or scan QR code
+      V->>H: Retrieve encrypted content
+      H-->>V: Return encrypted Bundle
+      V->>V: Decrypt using key in link
+      V-->>P: Display shared allergy information
+    end
+  end
+
+  rect rgb(243,228,232)
+    Note over P,I: SIGN OUT
+    P->>I: Select Sign out
+    I->>I: Clear session storage
+    I-->>P: Return to application home
+  end
+```
+
+
 ## Demonstration recording checklist
 
 The recording must show and explain requirements 1–5. Because this app includes patient-facing SMART Health Link sharing, also demonstrate requirement 6. Show the actual launch and FHIR code for requirement 3. Use synthetic data and keep patient access tokens and passwords out of the recording. The total recording must be no longer than 10 minutes.
