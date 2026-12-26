@@ -190,8 +190,3 @@ sequenceDiagram
     I-->>P: Return to application home
   end
 ```
-
-
-## Demonstration recording checklist
-
-The recording must show and explain requirements 1–5. Because this app includes patient-facing SMART Health Link sharing, also demonstrate requirement 6. Show the actual launch and FHIR code for requirement 3. Use synthetic data and keep patient access tokens and passwords out of the recording. The total recording must be no longer than 10 minutes.
