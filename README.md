@@ -26,9 +26,9 @@ The starting URL above is the GitHub Pages project URL. Make sure GitHub Pages p
 
 ## Requirement 1: Working app and clear purpose
 
-The intended user is a patient who wants to review the allergy information already in their electronic health record and show or share it with someone, such as restaurant staff. The app presents the patient's identity and expandable allergy entries. It can create an encrypted SMART Health Link and QR code for sharing.
+The intended user is a patient who wants to review solely the allergy information already in their electronic health record and show or share it with someone (e.g., such as restaurant staff). The app presents the patient's identity and a list of allergy entries, which can be expanded to show greater information about the allergies. It can create an encrypted SMART Health Link and QR code for sharing.
 
-Compared with the original summary-style starter app, this version focuses its on-screen record on Patient identity and allergies. Allergy items expand to show recorded details, and the sharing bundle contains the patient name and allergy records rather than unrelated summary sections.
+Compared with the original summary-style starter app, this version focuses its on-screen record specifically on Patient identity and allergies. Allergy items expand to show recorded details (allergy type, reaction, severity, etc.), and the sharing SMART Health Link bundle contains the patient name and allergy records only, rather than unrelated summary sections.
 
 ## Requirement 2: FHIR data retrieval and use
 
