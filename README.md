@@ -1,6 +1,6 @@
 # Allergy Passport
 
-Allergy Passport is a patient-facing SMART on FHIR application for reviewing recorded allergies and sharing a compact allergy passport. It uses synthetic patient records from the SMART Health IT R4 sandbox. The app is a demonstration, not a clinical decision tool.
+Allergy Passport is a patient-facing SMART on FHIR application for reviewing recorded allergies and sharing a compact allergy passport. It uses synthetic patient records only from the SMART Health IT R4 sandbox. The app is a demonstration, not a clinical decision tool.
 
 ## Launch instructions
 
